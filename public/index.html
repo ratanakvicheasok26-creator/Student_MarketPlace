@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Market — Campus Community Marketplace</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">SM</span>
+        <div>
+          <h1 class="brand-title">Student Market</h1>
+          <p class="brand-subtitle">Campus buy &amp; sell community</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="open-create-btn" type="button" class="btn-primary">
+          + Post Listing
+        </button>
+        <div id="guest-actions" class="account-actions">
+          <button id="login-btn" type="button" class="btn-secondary">Log in</button>
+          <button id="register-btn" type="button" class="btn-primary">Sign up</button>
+        </div>
+        <div id="user-actions" class="account-actions" hidden>
+          <button id="messages-btn" type="button" class="btn-secondary messages-btn">
+            Messages <span id="messages-badge" class="badge" hidden>0</span>
+          </button>
+          <button id="reports-btn" type="button" class="btn-secondary reports-btn" hidden>
+            Reports <span id="reports-badge" class="badge badge-warning" hidden>0</span>
+          </button>
+          <button id="profile-btn" type="button" class="user-chip" title="View your profile"></button>
+          <button id="logout-btn" type="button" class="btn-secondary">Log out</button>
+        </div>
+        <div id="api-status" class="status-pill" aria-live="polite">
+          Checking API...
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero" aria-labelledby="hero-heading">
+      <span class="hero-tag">Brick 6 &middot; Trust, Reporting &amp; Polish</span>
+      <h2 id="hero-heading">Find textbooks, dorm gear, and essentials on campus.</h2>
+      <p class="hero-description">
+        Message sellers directly, track items from Reserved to Sold, and help keep the
+        marketplace safe by reporting listings that break the rules.
+      </p>
+    </section>
+
+    <section class="filters-bar" aria-label="Search and filter listings">
+      <form id="filters-form" class="filters-form">
+        <div class="filter-field filter-search">
+          <label for="search-input">Search</label>
+          <input
+            id="search-input"
+            type="search"
+            name="q"
+            placeholder="Search textbooks, calculator, dorm..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-field">
+          <label for="category-select">Category</label>
+          <select id="category-select" name="category">
+            <option value="all">All categories</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="condition-select">Condition</label>
+          <select id="condition-select" name="condition">
+            <option value="all">Any condition</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="status-select">Status</label>
+          <select id="status-select" name="status">
+            <option value="all">All statuses</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="sort-select">Sort by</label>
+          <select id="sort-select" name="sort">
+            <option value="newest" selected>Newest</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="oldest">Oldest</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="min-price-input">Min price</label>
+          <input id="min-price-input" name="minPrice" type="number" min="0" step="1" placeholder="0" />
+        </div>
+
+        <div class="filter-field">
+          <label for="max-price-input">Max price</label>
+          <input id="max-price-input" name="maxPrice" type="number" min="0" step="1" placeholder="Any" />
+        </div>
+
+        <div class="filter-actions">
+          <button id="clear-filters-btn" type="button" class="btn-secondary">
+            Reset
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="feed-section" aria-labelledby="feed-heading">
+      <div class="feed-header">
+        <h3 id="feed-heading">Recent Listings</h3>
+        <span id="listings-count" class="listings-count"></span>
+      </div>
+
+      <div id="listings-state" class="state-message" role="status">
+        Loading listings...
+      </div>
+
+      <div id="listings-grid" class="listings-grid" hidden></div>
+    </section>
+  </main>
+
+  <dialog id="listing-modal" class="listing-modal" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-badges">
+          <span id="modal-category" class="category-tag"></span>
+          <span id="modal-status" class="availability-badge"></span>
+        </div>
+        <button id="modal-close-btn" type="button" class="modal-close" aria-label="Close details">
+          &times;
+        </button>
+      </div>
+
+      <div class="modal-media">
+        <img id="modal-image" class="modal-image" alt="" hidden />
+        <div id="modal-image-placeholder" class="modal-image-placeholder" aria-hidden="true"></div>
+      </div>
+
+      <h3 id="modal-title" class="modal-title"></h3>
+      <p id="modal-price" class="modal-price"></p>
+      <p id="modal-description" class="modal-description"></p>
+
+      <dl class="modal-details">
+        <div>
+          <dt>Condition</dt>
+          <dd id="modal-condition"></dd>
+        </div>
+        <div>
+          <dt>Seller</dt>
+          <dd><button id="modal-seller" type="button" class="link-btn seller-link"></button></dd>
+        </div>
+        <div>
+          <dt>Campus Area</dt>
+          <dd id="modal-campus"></dd>
+        </div>
+        <div>
+          <dt>Posted</dt>
+          <dd id="modal-posted"></dd>
+        </div>
+      </dl>
+
+      <div id="modal-interest" class="modal-interest" hidden>
+        <button id="express-interest-btn" type="button" class="btn-primary">Express interest</button>
+      </div>
+
+      <div id="modal-report" class="modal-report" hidden>
+        <button id="report-listing-btn" type="button" class="link-btn danger-link">Report this listing</button>
+      </div>
+
+      <div id="modal-manage" class="modal-manage" hidden>
+        <div class="modal-status-bar">
+          <span class="manage-label">Update status</span>
+          <div class="status-actions" role="group" aria-label="Change listing status">
+            <button type="button" class="btn-status" data-status="Available">Available</button>
+            <button type="button" class="btn-status" data-status="Reserved">Reserved</button>
+            <button type="button" class="btn-status" data-status="Sold">Sold</button>
+          </div>
+        </div>
+
+        <div class="modal-action-buttons">
+          <button id="modal-edit-btn" type="button" class="btn-secondary">Edit</button>
+          <button id="modal-delete-btn" type="button" class="btn-danger">Delete</button>
+        </div>
+
+        <div id="modal-delete-confirm" class="delete-confirm-bar" hidden>
+          <span>Delete this listing permanently?</span>
+          <div class="delete-confirm-actions">
+            <button id="modal-delete-cancel" type="button" class="btn-secondary">Cancel</button>
+            <button id="modal-delete-yes" type="button" class="btn-danger">Confirm Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="modal-error" class="modal-error" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog id="listing-form-modal" class="listing-modal" aria-labelledby="form-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="form-modal-title" class="modal-title">Post New Listing</h3>
+        <button id="form-modal-close-btn" type="button" class="modal-close" aria-label="Close form">
+          &times;
+        </button>
+      </div>
+
+      <form id="listing-form" class="listing-form">
+        <div class="form-field">
+          <label for="field-title">Title</label>
+          <input id="field-title" name="title" type="text" required placeholder="e.g. Calculus Textbook (9th Ed)" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="field-price">Price (USD)</label>
+            <input id="field-price" name="price" type="number" min="0" step="0.01" required placeholder="25" />
+          </div>
+
+          <div class="form-field">
+            <label for="field-category">Category</label>
+            <input id="field-category" name="category" type="text" list="category-suggestions" required placeholder="Textbooks" />
+            <datalist id="category-suggestions"></datalist>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="field-condition">Condition</label>
+            <select id="field-condition" name="condition" required>
+              <option value="New">New</option>
+              <option value="Like New">Like New</option>
+              <option value="Good" selected>Good</option>
+              <option value="Fair">Fair</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="field-status">Status</label>
+            <select id="field-status" name="status" required>
+              <option value="Available" selected>Available</option>
+              <option value="Reserved">Reserved</option>
+              <option value="Sold">Sold</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="field-campus">Pickup / Campus Area</label>
+          <input id="field-campus" name="campusArea" type="text" required placeholder="e.g. Main Library" />
+        </div>
+
+        <div class="form-field">
+          <label for="field-description">Description</label>
+          <textarea id="field-description" name="description" rows="3" required maxlength="2000" placeholder="Describe condition, pickup spot, or included accessories..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="field-image">Image URL (optional)</label>
+          <input id="field-image" name="imageUrl" type="url" maxlength="500" placeholder="https://images.example.com/item.jpg" />
+        </div>
+
+        <p id="form-error" class="modal-error" hidden></p>
+
+        <div class="form-actions">
+          <button id="form-cancel-btn" type="button" class="btn-secondary">Cancel</button>
+          <button id="form-submit-btn" type="submit" class="btn-primary">Post Listing</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="auth-modal" class="listing-modal" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="auth-modal-title" class="modal-title">Welcome back</h3>
+        <button id="auth-close-btn" type="button" class="modal-close" aria-label="Close">
+          &times;
+        </button>
+      </div>
+
+      <p id="auth-subtitle" class="auth-subtitle">Log in to post and manage your listings.</p>
+
+      <form id="auth-form" class="listing-form">
+        <div id="auth-name-field" class="form-field" hidden>
+          <label for="auth-name">Full name</label>
+          <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g. Sokha N." />
+        </div>
+
+        <div class="form-field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@school.edu" />
+        </div>
+
+        <div id="auth-campus-field" class="form-field" hidden>
+          <label for="auth-campus">Campus area</label>
+          <input id="auth-campus" name="campusArea" type="text" autocomplete="off" placeholder="e.g. Main Library" />
+        </div>
+
+        <div class="form-field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" />
+        </div>
+
+        <p id="auth-error" class="modal-error" hidden></p>
+
+        <div class="form-actions">
+          <button id="auth-cancel-btn" type="button" class="btn-secondary">Cancel</button>
+          <button id="auth-submit-btn" type="submit" class="btn-primary">Log in</button>
+        </div>
+      </form>
+
+      <p class="auth-switch">
+        <span id="auth-switch-text">New here?</span>
+        <button id="auth-switch-btn" type="button" class="link-btn">Create an account</button>
+      </p>
+    </div>
+  </dialog>
+
+  <dialog id="profile-modal" class="listing-modal" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="profile-head">
+          <span id="profile-avatar" class="profile-avatar" aria-hidden="true">?</span>
+          <div>
+            <h3 id="profile-modal-title" class="modal-title"></h3>
+            <p id="profile-meta" class="profile-meta"></p>
+          </div>
+        </div>
+        <div class="profile-header-actions">
+          <button id="profile-edit-btn" type="button" class="btn-secondary" hidden>Edit profile</button>
+          <button id="profile-close-btn" type="button" class="modal-close" aria-label="Close profile">
+            &times;
+          </button>
+        </div>
+      </div>
+
+      <p id="profile-state" class="state-message" hidden></p>
+      <div id="profile-listings" class="profile-listings"></div>
+    </div>
+  </dialog>
+
+  <dialog id="profile-edit-modal" class="listing-modal" aria-labelledby="profile-edit-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="profile-edit-title" class="modal-title">Edit profile</h3>
+        <button id="profile-edit-close-btn" type="button" class="modal-close" aria-label="Close edit profile">
+          &times;
+        </button>
+      </div>
+
+      <form id="profile-edit-form" class="listing-form">
+        <div class="form-field">
+          <label for="profile-edit-name">Full name</label>
+          <input id="profile-edit-name" type="text" required minlength="2" maxlength="80" />
+        </div>
+
+        <div class="form-field">
+          <label for="profile-edit-campus">Campus area</label>
+          <input id="profile-edit-campus" type="text" required minlength="2" maxlength="120" />
+        </div>
+
+        <p id="profile-edit-error" class="modal-error" hidden></p>
+
+        <div class="form-actions">
+          <button id="profile-edit-cancel-btn" type="button" class="btn-secondary">Cancel</button>
+          <button id="profile-edit-save-btn" type="submit" class="btn-primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="interest-modal" class="listing-modal" aria-labelledby="interest-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="interest-modal-title" class="modal-title">Express interest</h3>
+        <button id="interest-close-btn" type="button" class="modal-close" aria-label="Close">
+          &times;
+        </button>
+      </div>
+
+      <p id="interest-listing" class="auth-subtitle"></p>
+
+      <form id="interest-form" class="listing-form">
+        <div class="form-field">
+          <label for="interest-message">Message to seller</label>
+          <textarea id="interest-message" rows="4" required minlength="2" maxlength="1000" placeholder="Hi! I'm interested — is this still available?"></textarea>
+        </div>
+
+        <p id="interest-error" class="modal-error" hidden></p>
+
+        <div class="form-actions">
+          <button id="interest-cancel-btn" type="button" class="btn-secondary">Cancel</button>
+          <button id="interest-submit-btn" type="submit" class="btn-primary">Send message</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="messages-modal" class="listing-modal" aria-labelledby="messages-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <button id="messages-back-btn" type="button" class="modal-close" aria-label="Back to inbox" hidden>
+          &larr;
+        </button>
+        <h3 id="messages-modal-title" class="modal-title">Messages</h3>
+        <button id="messages-close-btn" type="button" class="modal-close" aria-label="Close messages">
+          &times;
+        </button>
+      </div>
+
+      <p id="messages-state" class="state-message" hidden></p>
+      <div id="inbox-view" class="inbox-view"></div>
+
+      <div id="thread-view" class="thread-view" hidden>
+        <p id="thread-listing" class="thread-listing"></p>
+        <div id="thread-messages" class="thread-messages"></div>
+        <form id="reply-form" class="reply-form">
+          <div class="form-field">
+            <label for="reply-message">Reply</label>
+            <textarea id="reply-message" rows="2" required maxlength="1000" placeholder="Write a reply..."></textarea>
+          </div>
+          <p id="reply-error" class="modal-error" hidden></p>
+          <div class="form-actions">
+            <button id="reply-submit-btn" type="submit" class="btn-primary">Send</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="reports-modal" class="listing-modal" aria-labelledby="reports-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="reports-modal-title" class="modal-title">Moderation queue</h3>
+        <button id="reports-close-btn" type="button" class="modal-close" aria-label="Close moderation queue">
+          &times;
+        </button>
+      </div>
+
+      <p id="reports-state" class="state-message" hidden></p>
+      <div id="reports-list" class="reports-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="report-modal" class="listing-modal" aria-labelledby="report-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="report-modal-title" class="modal-title">Report listing</h3>
+        <button id="report-close-btn" type="button" class="modal-close" aria-label="Close report form">
+          &times;
+        </button>
+      </div>
+
+      <p id="report-listing" class="auth-subtitle"></p>
+
+      <form id="report-form" class="listing-form">
+        <div class="form-field">
+          <label for="report-reason">Reason</label>
+          <select id="report-reason" required>
+            <option value="Prohibited item">Prohibited item</option>
+            <option value="Scam or fraud">Scam or fraud</option>
+            <option value="Inappropriate content">Inappropriate content</option>
+            <option value="Wrong category">Wrong category</option>
+            <option value="Other" selected>Other</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="report-details">Details (optional)</label>
+          <textarea id="report-details" rows="3" maxlength="500" placeholder="Add any context for the moderator..."></textarea>
+        </div>
+
+        <p id="report-error" class="modal-error" hidden></p>
+
+        <div class="form-actions">
+          <button id="report-cancel-btn" type="button" class="btn-secondary">Cancel</button>
+          <button id="report-submit-btn" type="submit" class="btn-danger">Submit report</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Student Market &mdash; Built step by step</p>
+    </div>
+  </footer>
+</body>
+
+</html>
